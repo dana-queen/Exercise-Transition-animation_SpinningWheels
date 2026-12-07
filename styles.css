@@ -1,0 +1,210 @@
+/* ==========================================================
+   1. DESIGN TOKENS (custom properties)
+   ========================================================== */
+:root {
+  --bg: #eef1f6;
+  --road: #3a3f4b;
+  --tire: #22252c;
+  --body: #e8505b;          /* car body colour (changes on hover/toggle) */
+  --wheel-size: 120px;
+  --spin-speed: 1.2s;       /* one full wheel turn */
+  --text: #22252c;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+
+.scene { width: min(640px, 92vw); text-align: center; }
+h1 { font-size: 1.3rem; margin-bottom: .25rem; }
+p.hint { font-size: .9rem; opacity: .7; margin-bottom: 1.5rem; }
+
+/* ==========================================================
+   2. TOGGLE (checkbox hack – no JavaScript needed)
+   The hidden checkbox's :checked state drives everything below.
+   ========================================================== */
+#drive { position: absolute; opacity: 0; pointer-events: none; }
+
+.toggle {
+  display: inline-block;
+  margin-top: 1.5rem;
+  padding: .6rem 1.4rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid var(--text);
+  cursor: pointer;
+  font-weight: 600;
+  /* TRANSITION: smooth change on hover / checked */
+  transition: background-color .3s ease, color .3s ease, transform .2s ease;
+}
+.toggle:hover { transform: translateY(-2px); }
+#drive:checked ~ .toggle { background: var(--text); color: #fff; }
+#drive:focus-visible ~ .toggle { outline: 3px solid #4c8dff; outline-offset: 3px; }
+
+/* ==========================================================
+   3. CAR LAYOUT
+   ========================================================== */
+.car {
+  position: relative;
+  width: 420px;
+  max-width: 100%;
+  height: 190px;
+  margin: 0 auto;
+}
+
+/* Lower body */
+.car__body {
+  position: absolute; left: 0; right: 0; bottom: 60px; height: 60px;
+  background: var(--body);
+  border-radius: 14px 30px 10px 10px;
+  /* TRANSITION: colour fades when hovering the car or toggling */
+  transition: background-color .6s ease;
+}
+/* Cabin / roof */
+.car__cabin {
+  position: absolute; left: 90px; width: 190px; bottom: 118px; height: 52px;
+  background: var(--body);
+  border-radius: 40px 50px 0 0;
+  transition: background-color .6s ease;
+}
+/* Window */
+.car__cabin::after {
+  content: ""; position: absolute; inset: 9px 16px 0 16px;
+  background: #cfe8ff; border-radius: 30px 40px 0 0;
+}
+.car:hover { --body: #3b82f6; }                    /* hover: body turns blue */
+#drive:checked ~ .car { --body: #22c55e; }         /* toggle: body turns green */
+
+/* ==========================================================
+   4. WHEEL
+   Structure: .wheel (spins) > .rim (colour cycles) > .spoke + .hub
+   ========================================================== */
+.wheel {
+  position: absolute;
+  bottom: 10px;
+  width: var(--wheel-size);
+  height: var(--wheel-size);
+  border-radius: 50%;
+  /* Dashed tread: dark tire with lighter notches so rotation is visible */
+  background:
+    repeating-conic-gradient(var(--tire) 0 10deg, #555b68 10deg 15deg);
+  display: grid;
+  place-items: center;
+
+  /* KEYFRAME ANIMATION #1: infinite rotation */
+  animation: spin var(--spin-speed) linear infinite;
+  animation-play-state: paused;                    /* parked by default */
+
+  /* TRANSITION: hover feedback (scale + glow) */
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.wheel--front { right: 30px; }
+.wheel--rear  { left: 30px; }
+
+/* Toggle starts the wheels (and the road) */
+#drive:checked ~ .car .wheel,
+#drive:checked ~ .road::before { animation-play-state: running; }
+
+/* Hovering the car also spins the wheels */
+.car:hover .wheel { animation-play-state: running; }
+
+/* Hovering a single wheel: grow slightly + glow.
+   Note: transform is used by the spin animation, so we animate
+   the glow here and scale the inner rim instead (see .rim). */
+.wheel:hover { box-shadow: 0 0 0 6px rgba(255,255,255,.7), 0 0 24px 8px rgba(76,141,255,.55); }
+
+/* ---- Rim: colour cycles forever ---- */
+.rim {
+  width: 72%; height: 72%;
+  border-radius: 50%;
+  position: relative;
+  display: grid; place-items: center;
+
+  /* KEYFRAME ANIMATION #2: smooth colour cycling (always running) */
+  animation: rim-colors 6s ease-in-out infinite;
+
+  /* TRANSITION: scales smoothly when the wheel is hovered */
+  transition: transform .3s ease;
+}
+.wheel:hover .rim { transform: scale(1.12); }
+
+/* ---- Spokes: 3 bars crossing at the centre = 6 spokes ---- */
+.spoke {
+  position: absolute; top: 50%; left: 6%;
+  width: 88%; height: 8px;
+  background: rgba(255,255,255,.85);
+  border-radius: 4px;
+  transform: translateY(-50%) rotate(var(--angle));
+}
+.spoke:nth-child(1) { --angle: 0deg; }
+.spoke:nth-child(2) { --angle: 60deg; }
+.spoke:nth-child(3) { --angle: 120deg; }
+
+/* ---- Hubcap: colour cycles with a time offset ---- */
+.hub {
+  position: relative; z-index: 1;
+  width: 28%; height: 28%;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.9);
+  animation: hub-colors 6s ease-in-out infinite;
+  animation-delay: -3s;                            /* half a cycle out of phase */
+}
+
+/* ==========================================================
+   5. ROAD (scrolling dashes reinforce the sense of motion)
+   ========================================================== */
+.road {
+  position: relative;
+  height: 14px;
+  margin-top: -10px;
+  background: var(--road);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.road::before {
+  content: ""; position: absolute; inset: 5px 0 5px -80px;
+  background: repeating-linear-gradient(90deg, #f5d142 0 40px, transparent 40px 80px);
+  animation: road-scroll 0.8s linear infinite;
+  animation-play-state: paused;
+}
+.car:hover ~ .road::before { animation-play-state: running; }
+
+/* ==========================================================
+   6. KEYFRAMES
+   ========================================================== */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Rim colours: first and last stops match so the loop is seamless */
+@keyframes rim-colors {
+  0%, 100% { background: #f9a8b8; }   /* pink  */
+  25%      { background: #fcd34d; }   /* amber */
+  50%      { background: #5eead4; }   /* teal  */
+  75%      { background: #a78bfa; }   /* violet */
+}
+@keyframes hub-colors {
+  0%, 100% { background: #1e3a8a; }
+  33%      { background: #be123c; }
+  66%      { background: #047857; }
+}
+
+@keyframes road-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(80px); }   /* one dash period = seamless loop */
+}
+
+/* ==========================================================
+   7. ACCESSIBILITY: respect "reduce motion" preferences
+   ========================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .wheel, .rim, .hub, .road::before { animation-duration: 12s; }
+}

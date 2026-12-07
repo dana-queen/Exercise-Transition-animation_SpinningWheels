@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spinning Car Wheels – CSS Animation Exercise</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="scene">
+    <h1>Spinning Wheels</h1>
+    <p class="hint">Hover the car to drive, or use the toggle. Hover a wheel for a glow.</p>
+
+    <!-- Checkbox must come BEFORE the elements it controls (sibling selector ~) -->
+    <input type="checkbox" id="drive">
+
+    <div class="car" aria-label="Car with spinning wheels" role="img">
+      <div class="car__cabin"></div>
+      <div class="car__body"></div>
+
+      <!-- Rear wheel -->
+      <div class="wheel wheel--rear">
+        <div class="rim">
+          <span class="spoke"></span><span class="spoke"></span><span class="spoke"></span>
+          <span class="hub"></span>
+        </div>
+      </div>
+
+      <!-- Front wheel -->
+      <div class="wheel wheel--front">
+        <div class="rim">
+          <span class="spoke"></span><span class="spoke"></span><span class="spoke"></span>
+          <span class="hub"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="road"></div>
+
+    <label for="drive" class="toggle">Start / Stop Driving</label>
+  </main>
+</body>
+</html>
